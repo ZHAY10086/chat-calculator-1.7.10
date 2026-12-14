@@ -1,98 +1,146 @@
-# Chat Calculator Mod
+# 聊天计算器（Chat Calculator）
 
-**Chat Calculator** is a Minecraft Forge mod for version `1.7.10` that allows players to perform advanced mathematical calculations directly through the in-game chat. It supports rational numbers, operator precedence, parentheses, and various custom output formats such as item stacks, fluid amounts, and in-game time representation.
+Minecraft **1.7.10** 的**客户端**聊天计算器。在聊天栏里直接写算式，就能在本地算出结果，不会把内容发送到服务器。
 
----
-
-## 🧠 Features
-
-* Parse and evaluate complex math formulas using the command `/calc`
-* Supports:
-  * Addition, Subtraction, Multiplication, Division, Power, Negation
-  * Parentheses for grouping
-  * Rational numbers with fractional precision
-  * Re-use of last result using `x`
-* Displays result in multiple formats:
-  * Decimal
-  * Fraction
-  * Item stacks (`64`)
-  * Fluid amounts (`144 mB`)
-  * Real-world time (`years, days, hours...`)
-  * Minecraft tick time
+支持有理数精确运算、括号、函数、幂运算，并把结果换算成整组数量、流体量、现实时间和游戏刻。
 
 ---
 
-## 🚀 Getting Started
+## 特性
 
-### Requirements
-
-* **Minecraft**: 1.7.10
-* **Forge**: Compatible Forge Mod Loader (FML) for 1.7.10
-* **Java**: Java 17+
-
-### Installation
-
-1. Clone the repository:
-
-   ```bash
-   git clone https://github.com/dipo33/chat-calculator-1.7.10.git
-   cd chat-calculator-1.7.10
-   ```
-
-2. Build the mod:
-
-   ```bash
-   ./gradlew build
-   ```
-
-3. Place the generated `.jar` file from `build/libs` into your Minecraft `mods/` folder.
+- **纯客户端**：不注册任何服务端命令或事件，服务端不需要安装，在任意服务器（含整合包）都能用。
+- **三种触发方式**
+  1. `/calc <表达式>` —— 本地命令，不走网络、不受权限模组限制。
+  2. **按键**（默认 `=`，可在「选项 → 控制 → 聊天计算器」中修改）—— 直接打开聊天栏并预填 `=`。
+  3. 在聊天栏手动输入以 `=` 开头的消息，例如 `=5+4*(3-1)` —— 按回车后本地计算，**消息不会被发送**。
+- **本地化**：所有提示、标签与单位都走语言文件，内置 `en_US` 与 `zh_CN`。
+- **多种结果格式**：小数、分数、整组（64/组）、流体（144 mB/桶）、现实时间、游戏刻。
+- **配置热重载**：`/calc reload` 立即生效，无需重启。
 
 ---
 
-## 🧮 Usage
+## 使用方法
 
-Use the command `/calc <expression>` in chat to evaluate a mathematical formula.
-
-### Examples
+### 命令
 
 ```
 /calc 5 + 4 * (3 - 1)
-/calc x ^ 2 + 7    # Uses the result from the previous calculation as "x"
 /calc 1000000 / 64
+/calc $ * 2          # $ 表示上一次的计算结果
+/calc reload         # 重新读取配置
 ```
 
-### Output
+`/calc` 是客户端命令，参数中的空格会被忽略。
+
+### 按键
+
+1. 进入「选项 → 控制」，找到 **聊天计算器** 分类；
+2. 给「打开计算器聊天栏」绑定一个按键（默认 `=`）；
+3. 游戏中按下该键，聊天栏会带着 `=` 打开，直接输入算式回车即可。
+
+### 聊天栏快捷输入
+
+不按快捷键也可以：打开聊天栏后输入
 
 ```
-Formula: 5+4*(3-1)
-Decimal: 13
-Stacks: 0x64 + 13
-Fluid: 0x144mB + 13mB
-Time: 13 seconds
-Tick Time: 13 ticks
+=1+1
 ```
+
+回车后会立刻在聊天栏显示结果，这条消息**不会**发送到服务器。
 
 ---
 
-## 🧪 Testing
+## 支持的语法
 
-Run unit tests using:
+| 类别 | 内容 |
+| --- | --- |
+| 运算符 | `+` `-` `*` `/` `%`（取余） `^`（幂） |
+| 括号 | `(` `)` |
+| 一元负号 | `-5`、`(-3)^2` |
+| 函数 | `abs` `sgn` `sqrt` `root` `floor` `ceil` `round` `fact` |
+| 上次结果 | `$` |
+
+示例：
+
+```
+sqrt(16)          -> 4
+fact(5)           -> 120
+root(27, 3)       -> 3
+round(10/3, 2)    -> 3.33
+```
+
+> `$` 指向本次游戏会话中最近一次成功计算的结果。
+
+---
+
+## 输出示例
+
+```
+---------------------------------------------
+表达式: 5+4*(3-1)
+小数: 13
+整组: 0x64 + 13
+流体: 0x144mB + 13mB
+时间: 13 秒
+刻: 13 刻
+```
+
+- 非整数结果会额外显示分数（无理数显示「无理数」）；
+- 只有正整数结果才会显示整组 / 流体 / 时间 / 刻；
+- 超过 `630720000000` 秒的结果会跳过时间换算。
+
+---
+
+## 配置
+
+配置文件：`config/DipoChatCalc.cfg`（游戏内 `/calc reload` 可热重载）
+
+| 配置项 | 默认值 | 说明 |
+| --- | --- | --- |
+| `chatShortcut` | `true` | 是否在本地拦截以触发前缀开头的聊天消息 |
+| `triggerPrefix` | `=` | 触发前缀，同时是按键预填的文本 |
+| `decimalPlaces` | `44` | 小数最多显示的位数（1–100） |
+| `showStacks` | `true` | 显示整组换算 |
+| `showFluid` | `true` | 显示流体换算 |
+| `showDuration` | `true` | 显示现实时间换算 |
+| `showTicks` | `true` | 显示游戏刻换算 |
+
+把 `triggerPrefix` 改成其它字符（如 `#`）后，按键会预填 `#`，`#1+1` 也会被本地计算。
+
+---
+
+## 本地化
+
+语言文件位于 `src/main/resources/assets/dipochatcalc/lang/`：
+
+- `en_US.lang` —— 英文
+- `zh_CN.lang` —— 简体中文
+
+新增语言只需复制一份并翻译，键名保持不变即可。
+
+---
+
+## 依赖与兼容性
+
+- **Minecraft** 1.7.10 + Forge 10.13.4.1614
+- 使用 Mixin 拦截 `GuiChat` 的发送方法，因此运行时需要 **UniMixins**（GTNH 整合包默认自带）
+- 服务端**不需要**安装；模组在服务端不注册任何内容
+- 与权限类模组（如 ServerUtilities）无冲突：命令完全在客户端执行
+
+---
+
+## 构建
 
 ```bash
-./gradlew test
+./gradlew build        # 产物在 build/libs/
+./gradlew runClient    # 启动开发客户端
+./gradlew test         # 运行单元测试
 ```
 
-Test class: `MathTests.java`
-
 ---
 
-## 📄 License
+## 许可证
 
-This project is licensed under the MIT License – see the [LICENSE](./LICENSE) file for details.
+MIT，详见 [LICENSE](./LICENSE)。
 
----
-
-## 🙌 Credits
-
-Created by [dipo33](https://github.com/dipo33).
-Based on the Forge 1.7.10 modding API.
+原始项目：[dipo33/chat-calculator-1.7.10](https://github.com/dipo33/chat-calculator-1.7.10)

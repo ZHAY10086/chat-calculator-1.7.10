@@ -9,6 +9,8 @@ public interface IFormulaElement {
         OPERATOR,
         FUNCTION,
         LEFT_BRACKET,
-        RIGHT_BRACKET
+        RIGHT_BRACKET,
+        /** Argument separator of a function call, e.g. the comma in {@code round(10/3, 2)}. */
+        SEPARATOR
     }
 }

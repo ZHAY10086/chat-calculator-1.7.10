@@ -4,17 +4,29 @@ import com.dipo33.chatcalc.calc.element.FormulaBracket;
 import com.dipo33.chatcalc.calc.element.FormulaFunction;
 import com.dipo33.chatcalc.calc.element.FormulaNumber;
 import com.dipo33.chatcalc.calc.element.FormulaOperator;
+import com.dipo33.chatcalc.calc.element.FormulaSeparator;
 import com.dipo33.chatcalc.calc.element.IFormulaElement;
+import com.dipo33.chatcalc.calc.exception.CalcException;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class Parser {
 
+    private Parser() {}
+
+    /**
+     * Turns an infix expression into a flat list of formula elements.
+     *
+     * @param formulaString expression typed by the player, e.g. {@code 5+4*(3-1)}
+     * @return the parsed elements
+     * @throws CalcException when the expression contains an illegal character or uses {@code $}
+     *                       before any calculation has been made
+     */
     public static List<IFormulaElement> parse(String formulaString) {
-        formulaString = formulaString.replaceAll("\\s+", "");
+        formulaString = formulaString == null ? "" : formulaString.replaceAll("\\s+", "");
         if (formulaString.isEmpty()) {
-            throw new RuntimeException("No formula found");
+            throw new CalcException("chatcalc.error.emptyExpression");
         }
 
         List<IFormulaElement> elements = new ArrayList<>();
@@ -70,14 +82,15 @@ public class Parser {
                         break;
                     case '$':
                         if (ShuntingYard.lastResult == null) {
-                            throw new RuntimeException("You can't use '$' before you do any computation");
+                            throw new CalcException("chatcalc.error.noPreviousResult");
                         }
                         elements.add(new FormulaNumber(ShuntingYard.lastResult));
                         break;
                     case ',':
+                        elements.add(new FormulaSeparator());
                         break;
                     default:
-                        throw new RuntimeException("Illegal character found in formula: " + c);
+                        throw new CalcException("chatcalc.error.illegalCharacter", String.valueOf(c));
                 }
             }
 

@@ -41,14 +41,6 @@ public interface NumberValue {
 
     String asDecimalString(int maxDecimalPlaces);
 
-    String asStackString();
-
-    String asFluidString();
-
-    String asTimeString();
-
-    String asTickTimeString();
-
     NumberValue displayRound();
 
     BigDecimal asBigDecimal();

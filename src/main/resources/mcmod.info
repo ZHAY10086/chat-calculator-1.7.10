@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modId}",
 		"name": "${modName}",
-		"description": "Chat calculator mod for Minecraft.",
+		"description": "Client side chat calculator. Use /calc <expression>, or press the calculator key to open the chat bar prefilled with '=' and get the result locally.",
 		"version": "${modVersion}",
 		"mcversion": "${minecraftVersion}",
 		"url": "https://github.com/dipo33/chat-calculator-1.7.10",

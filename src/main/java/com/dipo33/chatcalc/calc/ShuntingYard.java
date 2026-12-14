@@ -4,6 +4,7 @@ import com.dipo33.chatcalc.calc.element.FormulaFunction;
 import com.dipo33.chatcalc.calc.element.FormulaNumber;
 import com.dipo33.chatcalc.calc.element.FormulaOperator;
 import com.dipo33.chatcalc.calc.element.IFormulaElement;
+import com.dipo33.chatcalc.calc.exception.CalcException;
 import com.dipo33.chatcalc.calc.exception.MissingOperandException;
 
 import java.math.BigInteger;
@@ -15,7 +16,10 @@ import java.util.Queue;
 
 public class ShuntingYard {
 
+    /** Result of the last successful calculation, exposed to the player through {@code $}. */
     public static NumberValue lastResult = null;
+
+    private ShuntingYard() {}
 
     public static Queue<IFormulaElement> shuntingYard(List<IFormulaElement> elements) {
         Queue<IFormulaElement> outputQueue = new LinkedList<>();
@@ -47,12 +51,22 @@ public class ShuntingYard {
                         outputQueue.add(operatorStack.pop());
                     }
                     if (operatorStack.isEmpty()) {
-                        throw new RuntimeException("Missing a left bracket");
+                        throw new CalcException("chatcalc.error.missingLeftBracket");
                     }
                     operatorStack.pop();
 
                     if (!operatorStack.isEmpty() && operatorStack.peek().getType() == IFormulaElement.Type.FUNCTION) {
                         outputQueue.add(operatorStack.pop());
+                    }
+                    break;
+                case SEPARATOR:
+                    // Flush the argument that was read so far, but keep the bracket and the
+                    // function on the stack so the next argument is evaluated separately.
+                    while (!operatorStack.isEmpty() && operatorStack.peek().getType() == IFormulaElement.Type.OPERATOR) {
+                        outputQueue.add(operatorStack.pop());
+                    }
+                    if (operatorStack.isEmpty() || operatorStack.peek().getType() != IFormulaElement.Type.LEFT_BRACKET) {
+                        throw new CalcException("chatcalc.error.separatorOutsideFunction");
                     }
                     break;
             }
@@ -61,7 +75,7 @@ public class ShuntingYard {
         while (!operatorStack.isEmpty()) {
             IFormulaElement element = operatorStack.pop();
             if (element.getType() == IFormulaElement.Type.LEFT_BRACKET) {
-                throw new RuntimeException("Missing a right bracket");
+                throw new CalcException("chatcalc.error.missingRightBracket");
             }
             outputQueue.add(element);
         }
@@ -69,7 +83,14 @@ public class ShuntingYard {
         return outputQueue;
     }
 
-    public static NumberValue evaluatePrefix(Queue<IFormulaElement> queue) throws MissingOperandException {
+    /**
+     * Evaluates a postfix queue produced by {@link #shuntingYard(List)}.
+     *
+     * @param queue postfix tokens
+     * @return the raw result, also stored as {@link #lastResult}
+     * @throws MissingOperandException when the expression ends up missing an operand
+     */
+    public static NumberValue evaluatePrefix(Queue<IFormulaElement> queue) {
         Deque<NumberValue> stack = new ArrayDeque<>();
         while (!queue.isEmpty()) {
             IFormulaElement token = queue.remove();
@@ -94,8 +115,12 @@ public class ShuntingYard {
                 FormulaFunction fun = (FormulaFunction) token;
                 stack.push(fun.evaluate(stack));
             } else {
-                throw new RuntimeException("Unknown error, should not happen");
+                throw new CalcException("chatcalc.error.malformedExpression");
             }
+        }
+
+        if (stack.size() != 1) {
+            throw new CalcException(stack.isEmpty() ? "chatcalc.error.emptyExpression" : "chatcalc.error.unexpectedTokens");
         }
 
         lastResult = stack.pop();

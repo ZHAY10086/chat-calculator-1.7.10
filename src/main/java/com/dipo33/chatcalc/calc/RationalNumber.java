@@ -1,11 +1,17 @@
 package com.dipo33.chatcalc.calc;
 
+import com.dipo33.chatcalc.calc.exception.CalcException;
+import com.dipo33.chatcalc.util.NumberFormatting;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
 import java.util.Objects;
 
 public class RationalNumber implements NumberValue {
+
+    /** Guard so a single expression cannot lock up the client with an astronomically large power. */
+    private static final int MAX_EXPONENT = 512;
 
     private final BigInteger numerator;
     private final BigInteger denominator;
@@ -30,18 +36,19 @@ public class RationalNumber implements NumberValue {
 
     public static RationalNumber fromString(String number) {
         if (!validate(number)) {
-            throw new NumberFormatException("Invalid number format");
+            throw new NumberFormatException("Invalid number format: " + number);
         }
         return new RationalNumber(parseNumerator(number), parseDenominator(number));
     }
 
     public RationalNumber add(RationalNumber other) {
-        BigInteger new_denominator = lcm(denominator, other.denominator);
-        BigInteger new_numerator = new_denominator.divide(denominator).multiply(numerator).add(
-            new_denominator.divide(other.denominator).multiply(other.numerator)
-        );
+        BigInteger newDenominator = lcm(denominator, other.denominator);
+        BigInteger newNumerator = newDenominator.divide(denominator)
+            .multiply(numerator)
+            .add(newDenominator.divide(other.denominator)
+                .multiply(other.numerator));
 
-        return new RationalNumber(new_numerator, new_denominator);
+        return new RationalNumber(newNumerator, newDenominator);
     }
 
     @Override
@@ -50,16 +57,18 @@ public class RationalNumber implements NumberValue {
             return this.add(that);
         }
 
-        return this.asIrrational().add(other);
+        return this.asIrrational()
+            .add(other);
     }
 
     public RationalNumber subtract(RationalNumber other) {
-        BigInteger new_denominator = lcm(denominator, other.denominator);
-        BigInteger new_numerator = new_denominator.divide(denominator).multiply(numerator).subtract(
-            new_denominator.divide(other.denominator).multiply(other.numerator)
-        );
+        BigInteger newDenominator = lcm(denominator, other.denominator);
+        BigInteger newNumerator = newDenominator.divide(denominator)
+            .multiply(numerator)
+            .subtract(newDenominator.divide(other.denominator)
+                .multiply(other.numerator));
 
-        return new RationalNumber(new_numerator, new_denominator);
+        return new RationalNumber(newNumerator, newDenominator);
     }
 
     @Override
@@ -68,7 +77,8 @@ public class RationalNumber implements NumberValue {
             return this.subtract(that);
         }
 
-        return this.asIrrational().subtract(other);
+        return this.asIrrational()
+            .subtract(other);
     }
 
     public RationalNumber multiply(RationalNumber other) {
@@ -81,10 +91,15 @@ public class RationalNumber implements NumberValue {
             return this.multiply(that);
         }
 
-        return this.asIrrational().multiply(other);
+        return this.asIrrational()
+            .multiply(other);
     }
 
     public RationalNumber divide(RationalNumber other) {
+        if (other.numerator.signum() == 0) {
+            throw new CalcException("chatcalc.error.divisionByZero");
+        }
+
         return multiply(new RationalNumber(other.denominator, other.numerator));
     }
 
@@ -94,11 +109,13 @@ public class RationalNumber implements NumberValue {
             return this.divide(that);
         }
 
-        return this.asIrrational().divide(other);
+        return this.asIrrational()
+            .divide(other);
     }
 
     public RationalNumber modulo(RationalNumber other) {
-        var repeats = this.divide(other).floor();
+        var repeats = this.divide(other)
+            .floor();
         return this.subtract(repeats.multiply(other));
     }
 
@@ -108,7 +125,8 @@ public class RationalNumber implements NumberValue {
             return this.modulo(that);
         }
 
-        return this.asIrrational().modulo(other);
+        return this.asIrrational()
+            .modulo(other);
     }
 
     public NumberValue power(RationalNumber other) {
@@ -116,13 +134,17 @@ public class RationalNumber implements NumberValue {
             return asIrrational().power(other);
         }
 
-        int pow = other.asInteger().intValueExact();
+        int pow = other.asInteger()
+            .intValueExact();
 
         if (pow < 0) {
+            if (numerator.signum() == 0) {
+                throw new CalcException("chatcalc.error.divisionByZero");
+            }
             return new RationalNumber(denominator, numerator).power(other.multiply(new RationalNumber(-1, 1)));
         }
-        if (pow > 512) {
-            throw new ArithmeticException("Exponent can't be higher than 512");
+        if (pow > MAX_EXPONENT) {
+            throw new CalcException("chatcalc.error.exponentTooLarge", MAX_EXPONENT);
         }
 
         return new RationalNumber(numerator.pow(pow), denominator.pow(pow));
@@ -134,7 +156,8 @@ public class RationalNumber implements NumberValue {
             return this.power(that);
         }
 
-        return this.asIrrational().power(other);
+        return this.asIrrational()
+            .power(other);
     }
 
     @Override
@@ -144,7 +167,8 @@ public class RationalNumber implements NumberValue {
 
     @Override
     public NumberValue signum() {
-        var comparison = this.asBigDecimal().compareTo(BigDecimal.ZERO);
+        var comparison = this.asBigDecimal()
+            .compareTo(BigDecimal.ZERO);
         return new RationalNumber(BigInteger.valueOf(comparison), BigInteger.ONE);
     }
 
@@ -155,41 +179,48 @@ public class RationalNumber implements NumberValue {
 
     @Override
     public RationalNumber floor() {
-        return new RationalNumber(
-            this.asBigDecimal().setScale(0, RoundingMode.FLOOR).toBigInteger(),
-            BigInteger.ONE
-        );
+        return new RationalNumber(this.asBigDecimal()
+            .setScale(0, RoundingMode.FLOOR)
+            .toBigInteger(), BigInteger.ONE);
     }
 
     @Override
     public NumberValue ceil() {
-        return new RationalNumber(
-            this.asBigDecimal().setScale(0, RoundingMode.CEILING).toBigInteger(),
-            BigInteger.ONE
-        );
+        return new RationalNumber(this.asBigDecimal()
+            .setScale(0, RoundingMode.CEILING)
+            .toBigInteger(), BigInteger.ONE);
     }
 
     @Override
     public NumberValue round(final NumberValue precisionValue) {
         if (!precisionValue.isInteger()) {
-            throw new ArithmeticException("Rounding with non-integer precision is not supported");
+            throw new CalcException("chatcalc.error.roundPrecisionNotInteger");
         }
 
-        var precision = precisionValue.asInteger().intValueExact();
-        var result = this.asBigDecimal().setScale(precision, RoundingMode.HALF_UP);
-        return new RationalNumber(
-            result.movePointRight(precision).toBigInteger(),
-            BigInteger.valueOf(10).pow(precision)
-        );
+        var precision = precisionValue.asInteger()
+            .intValueExact();
+        if (precision < 0) {
+            throw new CalcException("chatcalc.error.roundPrecisionNegative");
+        }
+
+        var result = this.asBigDecimal()
+            .setScale(precision, RoundingMode.HALF_UP);
+        return new RationalNumber(result.movePointRight(precision)
+            .toBigInteger(), BigInteger.TEN.pow(precision));
     }
 
     @Override
     public NumberValue fact() {
         if (!isInteger()) {
-            throw new ArithmeticException("Factorial can only be calculated for integers");
+            throw new CalcException("chatcalc.error.factorialNotInteger");
         }
 
-        var n = this.asInteger().intValueExact();
+        var n = this.asInteger()
+            .intValueExact();
+        if (n < 0) {
+            throw new CalcException("chatcalc.error.factorialNegative");
+        }
+
         BigInteger result = BigInteger.ONE;
         for (int i = 2; i <= n; i++) {
             result = result.multiply(BigInteger.valueOf(i));
@@ -257,102 +288,18 @@ public class RationalNumber implements NumberValue {
         BigDecimal decimalNumerator = new BigDecimal(numerator.toString());
         BigDecimal decimalDenominator = new BigDecimal(denominator.toString());
 
-        String res = decimalNumerator.divide(decimalDenominator, maxDecimalPlaces, RoundingMode.DOWN).toPlainString();
-        res = res.contains(".") ? res.replaceAll("0*$", "").replaceAll("\\.$", "") : res;
+        String res = decimalNumerator.divide(decimalDenominator, maxDecimalPlaces, RoundingMode.DOWN)
+            .toPlainString();
+        res = res.contains(".") ? res.replaceAll("0*$", "")
+            .replaceAll("\\.$", "") : res;
         if (res.contains(".")) {
             String intPart = res.substring(0, res.indexOf("."));
-            res = addDelimitingCommas(intPart) + res.substring(res.indexOf("."));
+            res = NumberFormatting.group(intPart) + res.substring(res.indexOf("."));
         } else {
-            res = addDelimitingCommas(res);
+            res = NumberFormatting.group(res);
         }
 
         return res;
-    }
-
-    private String addDelimitingCommas(String str) {
-        StringBuilder delimited = new StringBuilder();
-        for (int i = str.length() - 1; i >= 0; i -= 3) {
-            delimited.insert(0, ",");
-            delimited.insert(0, str.substring(Math.max(0, i - 2), i + 1));
-        }
-
-        return delimited.substring(0, delimited.length() - 1);
-    }
-
-    @Override
-    public String asStackString() {
-        BigInteger value = asInteger();
-        BigInteger stacks = value.divide(BigInteger.valueOf(64));
-        BigInteger leftover = value.mod(BigInteger.valueOf(64));
-
-        return addDelimitingCommas(stacks.toString()) + "x64 + " + leftover;
-    }
-
-    @Override
-    public String asFluidString() {
-        BigInteger value = asInteger();
-        BigInteger stacks = value.divide(BigInteger.valueOf(144));
-        BigInteger leftover = value.mod(BigInteger.valueOf(144));
-
-        return addDelimitingCommas(stacks.toString()) + "x144mB + " + leftover + "mB";
-    }
-
-    @Override
-    public String asTimeString() {
-        BigInteger value = asInteger();
-
-        BigInteger seconds = value.mod(BigInteger.valueOf(60));
-        value = value.divide(BigInteger.valueOf(60));
-
-        BigInteger minutes = value.mod(BigInteger.valueOf(60));
-        value = value.divide(BigInteger.valueOf(60));
-
-        BigInteger hours = value.mod(BigInteger.valueOf(24));
-        value = value.divide(BigInteger.valueOf(24));
-
-        BigInteger days = value.mod(BigInteger.valueOf(365));
-        BigInteger years = value.divide(BigInteger.valueOf(365));
-
-        StringBuilder result = new StringBuilder();
-        if (years.compareTo(BigInteger.ZERO) > 0) {
-            result.append(years).append(" years, ");
-        }
-        if (days.compareTo(BigInteger.ZERO) > 0) {
-            result.append(days).append(" days, ");
-        }
-        if (hours.compareTo(BigInteger.ZERO) > 0) {
-            result.append(hours).append(" hours, ");
-        }
-        if (minutes.compareTo(BigInteger.ZERO) > 0) {
-            result.append(minutes).append(" minutes, ");
-        }
-        if (seconds.compareTo(BigInteger.ZERO) > 0) {
-            result.append(seconds).append(" seconds");
-        }
-
-        if (result.charAt(result.length() - 1) == ' ') {
-            return result.substring(0, result.length() - 2);
-        }
-
-        return result.toString();
-    }
-
-    @Override
-    public String asTickTimeString() {
-        BigInteger value = asInteger();
-
-        BigInteger ticks = value.mod(BigInteger.valueOf(20));
-        value = value.divide(BigInteger.valueOf(20));
-
-        if (value.equals(BigInteger.ZERO)) {
-            return ticks + " ticks";
-        }
-
-        String rest = new RationalNumber(value, BigInteger.ONE).asTimeString();
-        if (ticks.equals(BigInteger.ZERO)) {
-            return rest;
-        }
-        return rest + ", " + ticks + " ticks";
     }
 
     @Override
@@ -361,7 +308,9 @@ public class RationalNumber implements NumberValue {
     }
 
     private static BigInteger lcm(BigInteger a, BigInteger b) {
-        return a.abs().multiply(b.abs()).divide(gcd(a, b));
+        return a.abs()
+            .multiply(b.abs())
+            .divide(gcd(a, b));
     }
 
     private static BigInteger gcd(BigInteger a, BigInteger b) {

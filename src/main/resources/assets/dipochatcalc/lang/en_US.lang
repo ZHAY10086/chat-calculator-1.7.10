@@ -1,0 +1,55 @@
+# Chat Calculator - English (US)
+# Chat output
+chatcalc.chat.separator=§e§l---------------------------------------------
+chatcalc.chat.formula=§b§lFormula: §f%s
+chatcalc.chat.fraction=§a§lFraction: §f%s
+chatcalc.chat.decimal=§a§lDecimal: §f%s
+chatcalc.chat.stacks=§a§lStacks: §f%s
+chatcalc.chat.fluid=§a§lFluid: §f%s
+chatcalc.chat.duration=§a§lTime: §f%s
+chatcalc.chat.ticks=§a§lTick time: §f%s
+chatcalc.chat.error=§c§lError: §f%s
+chatcalc.chat.hint=§eType an expression after '%s', for example %s
+
+# Command feedback
+chatcalc.command.usage=§cUsage: /%s <expression>
+chatcalc.command.examples=§7Examples: §f/calc 5+4*(3-1) §7| §f/calc 1000000/64 §7| §f/calc $*2
+chatcalc.command.reloaded=§aChat Calculator configuration reloaded.
+
+# Errors
+chatcalc.error.emptyExpression=no expression given
+chatcalc.error.missingOperand=missing operand
+chatcalc.error.unexpectedTokens=unexpected tokens, an operator is missing
+chatcalc.error.malformedExpression=malformed expression
+chatcalc.error.illegalCharacter=illegal character: %s
+chatcalc.error.unknownFunction=unknown function: %s
+chatcalc.error.missingLeftBracket=missing a left bracket
+chatcalc.error.missingRightBracket=missing a right bracket
+chatcalc.error.noPreviousResult='$' can only be used after a calculation
+chatcalc.error.divisionByZero=division by zero
+chatcalc.error.invalidNumber=invalid number
+chatcalc.error.exponentTooLarge=exponent must not be greater than %s
+chatcalc.error.factorialNotInteger=factorial requires an integer
+chatcalc.error.factorialNegative=factorial of a negative number is undefined
+chatcalc.error.roundPrecisionNotInteger=rounding precision must be an integer
+chatcalc.error.separatorOutsideFunction=arguments can only be separated inside a function call
+chatcalc.error.roundPrecisionNegative=rounding precision must not be negative
+chatcalc.error.arithmetic=arithmetic error: %s
+
+# Result formatting
+chatcalc.format.listSeparator=, 
+chatcalc.format.stacks=%sx64 + %s
+chatcalc.format.fluid=%sx144mB + %smB
+chatcalc.fraction.irrational=irrational number
+
+# Time units
+chatcalc.unit.years=%s years
+chatcalc.unit.days=%s days
+chatcalc.unit.hours=%s hours
+chatcalc.unit.minutes=%s minutes
+chatcalc.unit.seconds=%s seconds
+chatcalc.unit.ticks=%s ticks
+
+# Controls
+key.chatcalc.category=Chat Calculator
+key.chatcalc.open=Calculator chat

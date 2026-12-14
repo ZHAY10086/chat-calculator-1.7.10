@@ -1,55 +1,59 @@
 package com.dipo33.chatcalc.command;
 
-import com.dipo33.chatcalc.calc.NumberValue;
-import com.dipo33.chatcalc.calc.Parser;
-import com.dipo33.chatcalc.calc.ShuntingYard;
-import com.dipo33.chatcalc.calc.element.IFormulaElement;
-import com.dipo33.chatcalc.calc.exception.MissingOperandException;
+import com.dipo33.chatcalc.ChatCalcService;
+import com.dipo33.chatcalc.Config;
+import com.dipo33.chatcalc.util.Lang;
 
-import java.math.BigInteger;
-import java.util.List;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.util.ChatComponentText;
 
+/**
+ * Local {@code /calc} command. It is registered on the client only and never touches the server, so
+ * it works on servers without the mod and does not need any permission.
+ */
 public class CalcCommand extends CommandBase {
+
+    private static final String NAME = "calc";
 
     @Override
     public String getCommandName() {
-        return "calc";
+        return NAME;
     }
 
     @Override
     public String getCommandUsage(ICommandSender sender) {
-        return "poop";
+        return "/" + NAME + " <expression>";
+    }
+
+    /**
+     * The command runs entirely on the client, so everyone is allowed to use it. Server side
+     * permission mods cannot block it because the server never sees the command.
+     */
+    @Override
+    public boolean canCommandSenderUseCommand(ICommandSender sender) {
+        return true;
+    }
+
+    @Override
+    public int getRequiredPermissionLevel() {
+        return 0;
     }
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
-        try {
-            String formula = String.join("", args);
-            sender.addChatMessage(new ChatComponentText("§e§l---------------------------------------------"));
-            sender.addChatMessage(new ChatComponentText("§b§lFormula: §f" + formula));
-
-            List<IFormulaElement> elements = Parser.parse(formula);
-            NumberValue result = ShuntingYard.evaluatePrefix(ShuntingYard.shuntingYard(elements)).displayRound();
-            if (!result.isInteger()) {
-                sender.addChatMessage(new ChatComponentText("§a§lFraction: §f" + result.asFractionString()));
-            }
-            sender.addChatMessage(new ChatComponentText("§a§lDecimal: §f" + result.asDecimalString(44)));
-
-            if (result.isInteger() && result.asInteger().compareTo(BigInteger.ZERO) > 0) {
-                sender.addChatMessage(new ChatComponentText("§a§lStacks: §f" + result.asStackString()));
-                sender.addChatMessage(new ChatComponentText("§a§lFluid: §f" + result.asFluidString()));
-                if (result.asInteger().compareTo(BigInteger.valueOf(630720000000L)) <= 0) {
-                    sender.addChatMessage(new ChatComponentText("§a§lTime: §f" + result.asTimeString()));
-                    sender.addChatMessage(new ChatComponentText("§a§lTick Time: §f" + result.asTickTimeString()));
-                }
-            }
-        } catch (MissingOperandException e) {
-            sender.addChatMessage(new ChatComponentText("§c§lError: §fMissing operand"));
-        } catch (Exception e) {
-            sender.addChatMessage(new ChatComponentText("§c§lError: §f" + (e.getMessage() == null ? e.getClass().toString() : e.getMessage())));
+        if (args.length == 0) {
+            sender.addChatMessage(new ChatComponentText(Lang.format("chatcalc.command.usage", NAME)));
+            sender.addChatMessage(new ChatComponentText(Lang.get("chatcalc.command.examples")));
+            return;
         }
+
+        if (args.length == 1 && "reload".equalsIgnoreCase(args[0])) {
+            Config.reload();
+            sender.addChatMessage(new ChatComponentText(Lang.get("chatcalc.command.reloaded")));
+            return;
+        }
+
+        ChatCalcService.send(sender, String.join("", args));
     }
 }

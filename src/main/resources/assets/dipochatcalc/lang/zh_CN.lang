@@ -1,0 +1,55 @@
+# Chat Calculator - 简体中文 (zh_CN)
+# 聊天输出
+chatcalc.chat.separator=§e§l---------------------------------------------
+chatcalc.chat.formula=§b§l表达式: §f%s
+chatcalc.chat.fraction=§a§l分数: §f%s
+chatcalc.chat.decimal=§a§l小数: §f%s
+chatcalc.chat.stacks=§a§l整组: §f%s
+chatcalc.chat.fluid=§a§l流体: §f%s
+chatcalc.chat.duration=§a§l时间: §f%s
+chatcalc.chat.ticks=§a§l刻: §f%s
+chatcalc.chat.error=§c§l错误: §f%s
+chatcalc.chat.hint=§e在 '%s' 后输入表达式，例如 %s
+
+# 命令反馈
+chatcalc.command.usage=§c用法: /%s <表达式>
+chatcalc.command.examples=§7示例: §f/calc 5+4*(3-1) §7| §f/calc 1000000/64 §7| §f/calc $*2
+chatcalc.command.reloaded=§a聊天计算器配置已重新加载。
+
+# 错误信息
+chatcalc.error.emptyExpression=没有输入表达式
+chatcalc.error.missingOperand=缺少操作数
+chatcalc.error.unexpectedTokens=存在多余的内容，可能缺少运算符
+chatcalc.error.malformedExpression=表达式格式错误
+chatcalc.error.illegalCharacter=非法字符: %s
+chatcalc.error.unknownFunction=未知函数: %s
+chatcalc.error.missingLeftBracket=缺少左括号
+chatcalc.error.missingRightBracket=缺少右括号
+chatcalc.error.noPreviousResult=只有在计算过之后才能使用 '$'
+chatcalc.error.divisionByZero=除数为零
+chatcalc.error.invalidNumber=数字格式不正确
+chatcalc.error.exponentTooLarge=指数不能大于 %s
+chatcalc.error.factorialNotInteger=阶乘只能对整数计算
+chatcalc.error.factorialNegative=负数没有阶乘
+chatcalc.error.roundPrecisionNotInteger=四舍五入的精度必须是整数
+chatcalc.error.separatorOutsideFunction=只能在函数调用中使用逗号分隔参数
+chatcalc.error.roundPrecisionNegative=四舍五入的精度不能为负数
+chatcalc.error.arithmetic=算术错误: %s
+
+# 结果格式
+chatcalc.format.listSeparator=、
+chatcalc.format.stacks=%sx64 + %s
+chatcalc.format.fluid=%sx144mB + %smB
+chatcalc.fraction.irrational=无理数
+
+# 时间单位
+chatcalc.unit.years=%s 年
+chatcalc.unit.days=%s 天
+chatcalc.unit.hours=%s 小时
+chatcalc.unit.minutes=%s 分钟
+chatcalc.unit.seconds=%s 秒
+chatcalc.unit.ticks=%s 刻
+
+# 按键
+key.chatcalc.category=聊天计算器
+key.chatcalc.open=打开计算器聊天栏

@@ -1,12 +1,18 @@
 package com.dipo33.chatcalc.calc;
 
 import ch.obermuhlner.math.big.BigDecimalMath;
+import com.dipo33.chatcalc.calc.exception.CalcException;
+import com.dipo33.chatcalc.util.Lang;
+import com.dipo33.chatcalc.util.NumberFormatting;
+
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.math.MathContext;
 import java.math.RoundingMode;
 
 public class IrrationalNumber implements NumberValue {
+
+    private static final MathContext CONTEXT = new MathContext(100, RoundingMode.HALF_UP);
 
     private final BigDecimal value;
 
@@ -31,18 +37,24 @@ public class IrrationalNumber implements NumberValue {
 
     @Override
     public NumberValue divide(final NumberValue other) {
-        return new IrrationalNumber(value.divide(other.asBigDecimal(), 100, RoundingMode.HALF_UP));
+        BigDecimal divisor = other.asBigDecimal();
+        if (divisor.signum() == 0) {
+            throw new CalcException("chatcalc.error.divisionByZero");
+        }
+
+        return new IrrationalNumber(value.divide(divisor, 100, RoundingMode.HALF_UP));
     }
 
     @Override
     public NumberValue modulo(final NumberValue other) {
-        var repeats = this.divide(other).floor();
+        var repeats = this.divide(other)
+            .floor();
         return this.subtract(repeats.multiply(other));
     }
 
     @Override
     public NumberValue power(final NumberValue other) {
-        return new IrrationalNumber(BigDecimalMath.pow(value, other.asBigDecimal(), new MathContext(100, RoundingMode.HALF_UP)));
+        return new IrrationalNumber(BigDecimalMath.pow(value, other.asBigDecimal(), CONTEXT));
     }
 
     @Override
@@ -63,35 +75,37 @@ public class IrrationalNumber implements NumberValue {
 
     @Override
     public RationalNumber floor() {
-        return new RationalNumber(
-            value.setScale(0, RoundingMode.FLOOR).toBigInteger(),
-            BigInteger.ONE
-        );
+        return new RationalNumber(value.setScale(0, RoundingMode.FLOOR)
+            .toBigInteger(), BigInteger.ONE);
     }
 
     @Override
     public NumberValue ceil() {
-        return new RationalNumber(
-            value.setScale(0, RoundingMode.CEILING).toBigInteger(),
-            BigInteger.ONE
-        );
+        return new RationalNumber(value.setScale(0, RoundingMode.CEILING)
+            .toBigInteger(), BigInteger.ONE);
     }
 
     @Override
     public NumberValue round(final NumberValue precision) {
         if (!precision.isInteger()) {
-            throw new ArithmeticException("Rounding with non-integer precision is not supported");
+            throw new CalcException("chatcalc.error.roundPrecisionNotInteger");
         }
-        return new RationalNumber(
-            value.setScale(precision.asInteger().intValueExact(), RoundingMode.HALF_UP).toBigInteger(),
-            BigInteger.ONE
-        );
+
+        int scale = precision.asInteger()
+            .intValueExact();
+        if (scale < 0) {
+            throw new CalcException("chatcalc.error.roundPrecisionNegative");
+        }
+
+        BigDecimal rounded = value.setScale(scale, RoundingMode.HALF_UP);
+        return new RationalNumber(rounded.movePointRight(scale)
+            .toBigInteger(), BigInteger.TEN.pow(scale));
     }
 
     @Override
     public NumberValue fact() {
         if (!isInteger()) {
-            throw new ArithmeticException("Factorial can only be calculated for integers");
+            throw new CalcException("chatcalc.error.factorialNotInteger");
         }
 
         return asRational().fact();
@@ -99,7 +113,8 @@ public class IrrationalNumber implements NumberValue {
 
     @Override
     public boolean isInteger() {
-        return this.value.stripTrailingZeros().scale() <= 0;
+        return this.value.stripTrailingZeros()
+            .scale() <= 0;
     }
 
     @Override
@@ -114,37 +129,25 @@ public class IrrationalNumber implements NumberValue {
 
     @Override
     public String asFractionString() {
-        return "IRRATIONAL";
+        return Lang.get("chatcalc.fraction.irrational");
     }
 
     @Override
     public String asDecimalString(final int maxDecimalPlaces) {
-        return value.round(new MathContext(maxDecimalPlaces, RoundingMode.DOWN)).toPlainString();
-    }
+        String plain = value.round(new MathContext(maxDecimalPlaces, RoundingMode.DOWN))
+            .toPlainString();
+        int dot = plain.indexOf('.');
+        if (dot < 0) {
+            return NumberFormatting.group(plain);
+        }
 
-    @Override
-    public String asStackString() {
-        return asRational().asStackString();
-    }
-
-    @Override
-    public String asFluidString() {
-        return asRational().asFluidString();
-    }
-
-    @Override
-    public String asTimeString() {
-        return asRational().asTimeString();
-    }
-
-    @Override
-    public String asTickTimeString() {
-        return asRational().asTickTimeString();
+        return NumberFormatting.group(plain.substring(0, dot)) + plain.substring(dot);
     }
 
     @Override
     public NumberValue displayRound() {
-        return new IrrationalNumber(value.setScale(44, RoundingMode.DOWN).stripTrailingZeros());
+        return new IrrationalNumber(value.setScale(44, RoundingMode.DOWN)
+            .stripTrailingZeros());
     }
 
     @Override
